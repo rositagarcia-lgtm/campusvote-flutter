@@ -155,48 +155,68 @@ Future<bool> confirmRubricSaveDialog(BuildContext context) async {
     builder: (dialogContext) {
       final copy = SettingsCopy.of(dialogContext);
       final theme = Theme.of(dialogContext);
-      final primary = theme.colorScheme.primary;
-      return AlertDialog(
-        backgroundColor: theme.colorScheme.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.rXLarge),
-        title: Text(
-          copy.t('¿Estás seguro de que quieres finalizar este proyecto?'),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: primary,
-            fontWeight: FontWeight.w700,
+      final scheme = theme.colorScheme;
+      return Dialog(
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                copy.t('¿Estás seguro de que quieres finalizar este proyecto?'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                copy.t('Se cierra la rúbrica de este proyecto.'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.onSurfaceVariant,
+                      side: BorderSide(color: scheme.outline),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: Text(copy.t('No')),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.primary,
+                      foregroundColor: scheme.onPrimary,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 36,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: Text(copy.t('Sí')),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        content: Text(
-          copy.t('Se cierra la rúbrica de este proyecto.'),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: primary,
-              side: BorderSide(color: primary),
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-            ),
-            child: Text(copy.t('No')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: primary,
-              foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-            ),
-            child: Text(copy.t('Sí')),
-          ),
-        ],
       );
     },
   );
