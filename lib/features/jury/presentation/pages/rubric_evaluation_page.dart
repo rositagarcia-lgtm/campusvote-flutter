@@ -22,8 +22,8 @@ import '../../data/models/jury_models.dart';
 import '../providers/jury_providers.dart';
 import '../providers/jury_state.dart';
 import '../widgets/project_status_chip.dart';
-import '../widgets/rubric_criterion_tile.dart';
 import '../widgets/rubric_form_widgets.dart';
+import '../widgets/rubric_matrix_view.dart';
 
 /// `/jury/fair/:fairId/project/:projectId/rubric`
 ///
@@ -243,7 +243,6 @@ class _RubricForm extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final evaluation = state.evaluation!;
-    final criteria = evaluation.rubric.criteria;
     final current = project;
     final photos = current == null
         ? const <String>[]
@@ -361,29 +360,10 @@ class _RubricForm extends StatelessWidget {
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                     const SizedBox(height: AppSpacing.m),
-                    for (var i = 0; i < criteria.length; i++)
-                      AppMotion.reveal(
-                        i + 1,
-                        RubricCriterionTile(
-                          position: criteria[i].position,
-                          title: criteria[i].name,
-                          description: criteria[i].description,
-                          points: criteria[i].points,
-                          levels: criteria[i].choice,
-                          selectedPoints: state.answers[criteria[i].id],
-                          selectedLevelId: state.levelIds[criteria[i].id],
-                          value: (state.answers[criteria[i].id] ?? 0) > 0,
-                          enabled: !state.locked,
-                          onChanged: (_) => controller.select(
-                            criteria[i].id,
-                            (state.answers[criteria[i].id] ?? 0) > 0
-                                ? 0
-                                : criteria[i].points,
-                          ),
-                          onSelected: (level) =>
-                              controller.selectLevel(criteria[i].id, level),
-                        ),
-                      ),
+                    RubricMatrixView(
+                      state: state,
+                      controller: controller,
+                    ),
                     const SizedBox(height: AppSpacing.xxl),
                   ],
                 ),
