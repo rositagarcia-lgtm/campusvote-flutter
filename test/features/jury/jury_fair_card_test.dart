@@ -1,9 +1,13 @@
+import 'package:campusvote_flutter/core/di/core_providers.dart';
+import 'package:campusvote_flutter/core/storage/local_storage.dart';
 import 'package:campusvote_flutter/core/theme/app_theme.dart';
 import 'package:campusvote_flutter/features/jury/data/models/jury_models.dart';
 import 'package:campusvote_flutter/features/jury/presentation/widgets/jury_fair_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const fairName =
@@ -75,12 +79,16 @@ void main() {
 
     // El punto «en vivo» late sin fin; con animaciones reducidas queda quieto
     // y pumpAndSettle puede terminar.
-    await tester.pumpWidget(MaterialApp.router(
-      theme: AppTheme.light(),
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: true),
-        child: child!,
+    final storage = await _storage();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [localStorageProvider.overrideWithValue(storage)],
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
       ),
     ));
     await tester.pumpAndSettle();
@@ -92,12 +100,31 @@ void main() {
   });
 }
 
-Widget _app(FairAssignmentModel fair) => MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: FairCard(fair: fair),
+Widget _app(FairAssignmentModel fair) {
+  return FutureBuilder<LocalStorage>(
+    future: _storage(),
+    builder: (context, snap) {
+      final storage = snap.data;
+      if (storage == null) {
+        return const MaterialApp(home: SizedBox.shrink());
+      }
+      return ProviderScope(
+        overrides: [localStorageProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: FairCard(fair: fair),
+            ),
+          ),
         ),
-      ),
-    );
+      );
+    },
+  );
+}
+
+Future<LocalStorage> _storage() async {
+  SharedPreferences.setMockInitialValues({});
+  return LocalStorage.create();
+}

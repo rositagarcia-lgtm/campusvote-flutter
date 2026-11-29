@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/feedback/app_haptics.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/widgets/app_motion.dart';
@@ -7,8 +8,8 @@ import '../../../../core/widgets/translatable_text.dart';
 import '../../../settings/presentation/settings_copy.dart';
 import '../../domain/rubric_levels.dart';
 
-/// Criterio de la rúbrica. Si la descripción trae los cuatro niveles, el jurado
-/// elige uno. Si es un texto suelto, sigue siendo una casilla.
+/// Criterio de la rúbrica. Si trae niveles, el jurado elige una tarjeta;
+/// si no, sigue siendo una casilla.
 class RubricCriterionTile extends StatelessWidget {
   const RubricCriterionTile({
     super.key,
@@ -49,6 +50,7 @@ class RubricCriterionTile extends StatelessWidget {
     if (levels != null) {
       return _LevelCriterion(
         title: title,
+        description: description,
         maxPoints: points ?? 0,
         levels: levels,
         selectedPoints: selectedPoints,
@@ -109,7 +111,7 @@ class RubricCriterionTile extends StatelessWidget {
                       if (points != null) ...[
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          '${points!.toStringAsFixed(points! % 1 == 0 ? 0 : 2)} ${SettingsCopy.of(context).t('puntos')}',
+                          '${formatRubricPoints(points!)} ${SettingsCopy.of(context).t('puntos')}',
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: scheme.primary,
                             fontWeight: FontWeight.w700,
@@ -118,7 +120,8 @@ class RubricCriterionTile extends StatelessWidget {
                       ],
                       if (description != null && description!.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.xs),
-                        TranslatableText(description!, style: theme.textTheme.bodySmall),
+                        TranslatableText(description!,
+                            style: theme.textTheme.bodySmall),
                       ],
                     ],
                   ),
@@ -197,6 +200,7 @@ class _CheckBubble extends StatelessWidget {
 class _LevelCriterion extends StatelessWidget {
   const _LevelCriterion({
     required this.title,
+    required this.description,
     required this.maxPoints,
     required this.levels,
     required this.selectedPoints,
@@ -206,6 +210,7 @@ class _LevelCriterion extends StatelessWidget {
   });
 
   final String title;
+  final String? description;
   final double maxPoints;
   final List<RubricLevel> levels;
   final double? selectedPoints;
@@ -224,8 +229,23 @@ class _LevelCriterion extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final copy = SettingsCopy.of(context);
+    final selected = selectedPoints != null;
+    final badgeLabel = selected
+        ? '${formatRubricPoints(selectedPoints!)} / ${formatRubricPoints(maxPoints)} ${copy.t('pts')}'
+        : '${formatRubricPoints(maxPoints)} ${copy.t('pts')}';
+    final showGeneralDescription = description != null &&
+        description!.trim().isNotEmpty &&
+        parseRubricLevels(description, maxPoints) == null;
+    final orderedLevels = [...levels]
+      ..sort((a, b) {
+        final byPosition = a.position.compareTo(b.position);
+        if (byPosition != 0) return byPosition;
+        return b.points.compareTo(a.points);
+      });
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+      padding: const EdgeInsets.only(bottom: AppSpacing.m),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surface,
@@ -237,34 +257,88 @@ class _LevelCriterion extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TranslatableText(
-                title,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TranslatableText(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s),
+                  _PointsBadge(label: badgeLabel, selected: selected),
+                ],
               ),
-              if (levels.isNotEmpty) ...[
+              if (showGeneralDescription) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '${SettingsCopy.of(context).t('Máximo')} ${formatRubricPoints(maxPoints)}',
-                  style: theme.textTheme.labelMedium?.copyWith(
+                TranslatableText(
+                  description!,
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
+                    height: 1.35,
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.s),
-              for (final level in levels) ...[
+              const SizedBox(height: AppSpacing.m),
+              for (final level in orderedLevels) ...[
                 _LevelOption(
                   level: level,
                   selected: _levelSelected(level),
                   enabled: enabled,
-                  onTap: enabled ? () => onSelected?.call(level) : null,
+                  onTap: enabled
+                      ? () {
+                          AppHaptics.selection();
+                          onSelected?.call(level);
+                        }
+                      : null,
                 ),
-                if (level != levels.last) const SizedBox(height: AppSpacing.xs),
+                if (level != orderedLevels.last)
+                  const SizedBox(height: AppSpacing.s),
               ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PointsBadge extends StatelessWidget {
+  const _PointsBadge({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = selected
+        ? scheme.primary.withValues(alpha: 0.12)
+        : scheme.surfaceContainerHighest.withValues(alpha: 0.65);
+    final fg = selected ? scheme.primary : scheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: selected
+              ? scheme.primary.withValues(alpha: 0.28)
+              : scheme.outlineVariant,
+        ),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w800,
+            ),
       ),
     );
   }
@@ -287,57 +361,93 @@ class _LevelOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final points = '${formatRubricPoints(level.points)} pts';
+    final copy = SettingsCopy.of(context);
+    final pointsLabel = StringBuffer(formatRubricPoints(level.points))
+      ..write(' ')
+      ..write(copy.t('pts'));
+    if (level.minThreshold != null) {
+      pointsLabel
+        ..write(' (>')
+        ..write(formatRubricPoints(level.minThreshold!))
+        ..write(')');
+    }
+    final semanticLabel = '${level.label}, ${pointsLabel.toString()}';
+
     return Semantics(
       selected: selected,
       button: true,
       enabled: enabled,
-      label: '${level.label}, $points',
+      label: semanticLabel,
+      hint: level.text,
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
-        child: DecoratedBox(
+        child: AnimatedContainer(
+          duration:
+              AppMotion.reduced(context) ? Duration.zero : AppMotion.quick,
+          curve: AppMotion.emphasized,
+          constraints: const BoxConstraints(minHeight: 56),
           decoration: BoxDecoration(
             color: selected
-                ? scheme.primary.withValues(alpha: 0.08)
-                : scheme.surface,
+                ? Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.10),
+                    scheme.surface,
+                  )
+                : scheme.surfaceContainerLowest,
             borderRadius: AppRadii.rMedium,
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
-              width: selected ? 1.6 : 1,
+              width: selected ? 1.8 : 1,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.m,
-              vertical: AppSpacing.s,
-            ),
-            child: Row(
+            padding: const EdgeInsets.all(AppSpacing.m),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _LevelRadio(selected: selected, enabled: enabled),
-                const SizedBox(width: AppSpacing.s),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TranslatableText(
-                        level.heading,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: selected ? scheme.primary : null,
-                        ),
-                      ),
-                      if (level.text.isNotEmpty)
-                        TranslatableText(
-                          level.text,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _LevelSelectionIndicator(
+                      selected: selected,
+                      enabled: enabled,
+                    ),
+                    const SizedBox(width: AppSpacing.s),
+                    Expanded(
+                      child: Wrap(
+                        spacing: AppSpacing.s,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TranslatableText(
+                            level.label.isEmpty ? level.heading : level.label,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: selected ? scheme.primary : null,
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                          _LevelPointsPill(
+                            label: pointsLabel.toString(),
+                            selected: selected,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+                if (level.text.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 32),
+                    child: TranslatableText(
+                      level.text,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -347,8 +457,39 @@ class _LevelOption extends StatelessWidget {
   }
 }
 
-class _LevelRadio extends StatelessWidget {
-  const _LevelRadio({required this.selected, required this.enabled});
+class _LevelPointsPill extends StatelessWidget {
+  const _LevelPointsPill({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.12)
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}
+
+class _LevelSelectionIndicator extends StatelessWidget {
+  const _LevelSelectionIndicator({
+    required this.selected,
+    required this.enabled,
+  });
 
   final bool selected;
   final bool enabled;
@@ -356,31 +497,28 @@ class _LevelRadio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final borderColor = selected
+        ? scheme.primary
+        : enabled
+            ? scheme.outline
+            : scheme.outlineVariant;
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Container(
-        width: 20,
-        height: 20,
+      padding: const EdgeInsets.only(top: 1),
+      child: AnimatedContainer(
+        duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.quick,
+        width: 24,
+        height: 24,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(
-            color: selected
-                ? scheme.primary
-                : enabled
-                    ? scheme.outline
-                    : scheme.outlineVariant,
-            width: 1.6,
-          ),
+          color: selected ? scheme.primary : Colors.transparent,
+          border: Border.all(color: borderColor, width: 1.8),
         ),
         child: selected
-            ? Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: scheme.primary,
-                ),
+            ? Icon(
+                PhosphorIconsBold.check,
+                size: 14,
+                color: scheme.onPrimary,
               )
             : null,
       ),

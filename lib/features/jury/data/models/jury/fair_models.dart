@@ -1,6 +1,5 @@
 import 'common.dart';
 import 'jury_phase.dart';
-
 /// `GET /fairs/my-assignments` → item de `data[]`.
 class FairAssignmentModel {
   const FairAssignmentModel({
@@ -159,3 +158,5 @@ class FairProjectModel {
         'stand': {'id': standId, 'code': standCode},
       };
 }
+
+

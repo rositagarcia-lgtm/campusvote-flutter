@@ -182,7 +182,8 @@ class VotingFormController extends StateNotifier<VotingFormState> {
         evaluationsLoading: false,
         scores: extractMyScores(allEvals),
         categoryProgress: categoryProgress,
-        clearError: status.hasVoted,
+        clearError: status.hasVoted && preserveMessage == null,
+        errorMessage: status.hasVoted ? null : preserveMessage,
       );
     } catch (e) {
       if (!mounted) return;

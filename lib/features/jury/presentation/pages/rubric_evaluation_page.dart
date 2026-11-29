@@ -326,6 +326,7 @@ class _RubricForm extends StatelessWidget {
                     ],
                     AppMotion.reveal(0, RubricScoreCard(state: state)),
                     const SizedBox(height: AppSpacing.l),
+
                     if (state.submitted)
                       const NoticeBanner(
                         message:
@@ -391,8 +392,13 @@ class _RubricForm extends StatelessWidget {
           ),
         ),
         if (!state.submitted)
-          RubricActionsBar(state: state, controller: controller),
+          RubricActionsBar(
+            state: state,
+            controller: controller,
+          ),
       ],
     );
   }
+
+
 }

@@ -131,4 +131,6 @@ class JuryRepositoryImpl implements JuryRepository {
       JuryEvaluationSummaryModel.fromJson,
     );
   }
+
+
 }

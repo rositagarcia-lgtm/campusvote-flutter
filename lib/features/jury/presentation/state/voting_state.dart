@@ -73,6 +73,8 @@ class VotingFormState {
   /// Mientras true, se bloquea la votación por seguridad (fail-safe).
   final bool evaluationsLoading;
 
+
+
   List<VotingCategory> get categories => status?.categories ?? const [];
 
   VotingCategory? get activeCategory =>
@@ -91,6 +93,8 @@ class VotingFormState {
   /// Progreso de rúbricas de la categoría activa.
   CategoryRubricProgress? get activeCategoryProgress =>
       activeCategoryId != null ? categoryProgress[activeCategoryId!] : null;
+
+
 
   /// ¿Todas las rúbricas de la categoría activa están finalizadas (submitted)?
   bool get activeCategoryAllRubricsSubmitted =>

@@ -260,4 +260,6 @@ class _VotingBodyState extends State<VotingBody> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     return DateFormat.yMd(locale).add_Hm().format(local);
   }
+
+
 }

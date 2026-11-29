@@ -135,6 +135,8 @@ class JuryRemoteDataSource {
         },
       );
 
+
+
   // ── Transporte ────────────────────────────────────────────────────────
 
   /// Desenvuelve `{ success, data, meta }` y traduce los errores.

@@ -49,4 +49,6 @@ abstract class JuryRepository {
     int limit,
     String? fairId,
   });
+
+
 }
