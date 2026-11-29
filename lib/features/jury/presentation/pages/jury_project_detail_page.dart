@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/config/app_env.dart';
-import '../../../auth/presentation/state/auth_controller.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/widgets/app_appbar.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../../../../core/widgets/app_loader.dart';
+import '../../../auth/presentation/state/auth_controller.dart';
 import '../../data/models/jury_models.dart';
 import '../providers/jury_providers.dart';
 import '../../../../core/widgets/app_notice.dart';
 import '../../../../core/widgets/translatable_text.dart';
 import '../../../settings/presentation/settings_copy.dart';
+import '../../../student_projects/presentation/widgets/project_visuals.dart';
 import '../../../../core/widgets/app_status_chip.dart';
 import '../providers/jury_voting_status_provider.dart';
 
@@ -82,8 +82,12 @@ class _ProjectContent extends ConsumerWidget {
     final voted = categoryVote?.hasVoted ??
         (categories.isEmpty ? voting.valueOrNull?.hasVoted : null);
     final signed = progress.valueOrNull?.declaration != null;
-    final cover = AppEnv.mediaUrl(project.coverUrl ??
-        (project.imageUrls.isEmpty ? null : project.imageUrls.first));
+    final photos = project.imageUrls.isNotEmpty
+        ? project.imageUrls
+        : <String>[
+            if (project.coverUrl != null && project.coverUrl!.isNotEmpty)
+              project.coverUrl!,
+          ];
 
     return RefreshIndicator.adaptive(
       onRefresh: () async {
@@ -98,17 +102,7 @@ class _ProjectContent extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.l),
         children: [
-          if (cover != null)
-            ClipRRect(
-              borderRadius: AppRadii.rLarge,
-              child: Image.network(
-                cover,
-                height: 180,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
+          if (photos.isNotEmpty) ProjectGallery(urls: photos),
           const SizedBox(height: AppSpacing.l),
           Text(project.name,
               style: theme.textTheme.headlineMedium

@@ -26,6 +26,7 @@ class RubricFormState {
     this.saving = false,
     this.evaluation,
     this.answers = const {},
+    this.levelIds = const {},
     this.errorMessage,
     this.successMessage,
   });
@@ -35,8 +36,10 @@ class RubricFormState {
   final RubricEvaluationModel? evaluation;
 
   /// `criterionId → puntos elegidos`. Null es un nivel todavía sin elegir.
-  /// Al finalizar, el backend exige todos los criterios activos.
   final Map<String, double?> answers;
+
+  /// Nivel del panel que corresponde a esos puntos, cuando el criterio lo trae.
+  final Map<String, String?> levelIds;
 
   final String? errorMessage;
   final String? successMessage;
@@ -66,6 +69,7 @@ class RubricFormState {
     bool? saving,
     RubricEvaluationModel? evaluation,
     Map<String, double?>? answers,
+    Map<String, String?>? levelIds,
     String? errorMessage,
     String? successMessage,
     bool clearError = false,
@@ -76,6 +80,7 @@ class RubricFormState {
         saving: saving ?? this.saving,
         evaluation: evaluation ?? this.evaluation,
         answers: answers ?? this.answers,
+        levelIds: levelIds ?? this.levelIds,
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
         successMessage:
             clearSuccess ? null : (successMessage ?? this.successMessage),

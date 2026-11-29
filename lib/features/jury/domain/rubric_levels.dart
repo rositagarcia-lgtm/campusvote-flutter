@@ -1,14 +1,27 @@
-/// Niveles de la matriz. Con un máximo de 5 quedan en 5, 3, 2 y 0.
+/// Un nivel tal como lo guardó el panel: etiqueta, puntaje y, si existe, umbral.
 class RubricLevel {
   const RubricLevel({
+    this.id,
     required this.label,
     required this.points,
     required this.text,
+    this.minThreshold,
+    this.position = 0,
   });
 
+  final String? id;
   final String label;
   final double points;
   final String text;
+  final double? minThreshold;
+  final int position;
+
+  /// El mismo rótulo de la columna del panel: «10 para >3 pts — Excelente».
+  String get heading {
+    final pts = formatRubricPoints(points);
+    if (minThreshold == null) return '$pts pts — $label';
+    return '$pts para >${formatRubricPoints(minThreshold!)} pts — $label';
+  }
 }
 
 const _levelShares = <(String, int)>[
@@ -58,3 +71,16 @@ List<RubricLevel>? parseRubricLevels(String? description, double maxPoints) {
 
 bool sameRubricPoints(double? a, double b) =>
     a != null && (a - b).abs() < 0.001;
+
+/// Niveles que ve el jurado. Si el criterio ya trae los del panel, esos mandan.
+/// Si no, se leen las líneas viejas de la descripción.
+List<RubricLevel>? choiceLevels({
+  required List<RubricLevel> saved,
+  required String? description,
+  required double maxPoints,
+}) {
+  final ready = saved.where((level) => level.label.trim().isNotEmpty).toList()
+    ..sort((a, b) => a.position.compareTo(b.position));
+  if (ready.length >= 2) return ready;
+  return parseRubricLevels(description, maxPoints);
+}

@@ -36,14 +36,18 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     try {
       final evaluation =
           await _repo.getProjectRubric(args.fairId, args.projectId);
-      final answers = <String, double?>{
-        for (final criterion in evaluation.rubric.criteria)
-          criterion.id: _loadedPoints(criterion, evaluation.responses),
-      };
+      final answers = <String, double?>{};
+      final levelIds = <String, String?>{};
+      for (final criterion in evaluation.rubric.criteria) {
+        final chosen = _loadedChoice(criterion, evaluation.responses);
+        answers[criterion.id] = chosen?.points;
+        levelIds[criterion.id] = chosen?.id;
+      }
       state = state.copyWith(
         loading: false,
         evaluation: evaluation,
         answers: answers,
+        levelIds: levelIds,
       );
     } catch (e) {
       state =
@@ -55,12 +59,23 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     if (state.locked) return;
     state = state.copyWith(
       answers: {...state.answers, criterionId: points},
+      levelIds: {...state.levelIds}..remove(criterionId),
       clearError: true,
       clearSuccess: true,
     );
   }
 
-  double? _loadedPoints(
+  void selectLevel(String criterionId, RubricLevel level) {
+    if (state.locked) return;
+    state = state.copyWith(
+      answers: {...state.answers, criterionId: level.points},
+      levelIds: {...state.levelIds, criterionId: level.id},
+      clearError: true,
+      clearSuccess: true,
+    );
+  }
+
+  RubricLevel? _loadedChoice(
     RubricCriterionModel criterion,
     List<RubricResponseModel> responses,
   ) {
@@ -68,14 +83,39 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     for (final item in responses) {
       if (item.criterionId == criterion.id) response = item;
     }
-    final levels = parseRubricLevels(criterion.description, criterion.points);
+    final levels = criterion.choice;
     if (levels != null) {
-      if (response?.awardedPoints != null) return response!.awardedPoints;
-      if (response?.checked == true) return criterion.points;
+      if (response?.levelId != null) {
+        for (final level in levels) {
+          if (level.id == response!.levelId) return level;
+        }
+      }
+      if (response?.awardedPoints != null) {
+        for (final level in levels) {
+          if (sameRubricPoints(response!.awardedPoints, level.points)) {
+            return level;
+          }
+        }
+      }
+      if (response?.checked == true) {
+        for (final level in levels) {
+          if (sameRubricPoints(criterion.points, level.points)) return level;
+        }
+      }
       return null;
     }
-    if (response?.awardedPoints != null) return response!.awardedPoints;
-    return response?.checked == true ? criterion.points : 0;
+    if (response?.awardedPoints != null) {
+      return RubricLevel(
+        label: '',
+        points: response!.awardedPoints!,
+        text: '',
+      );
+    }
+    return RubricLevel(
+      label: '',
+      points: response?.checked == true ? criterion.points : 0,
+      text: '',
+    );
   }
 
   /// `finalize: false` guarda borrador; `true` cierra la hoja y ya no admite
@@ -101,6 +141,7 @@ class RubricFormController extends StateNotifier<RubricFormState> {
         args.fairId,
         args.projectId,
         answers: state.answers,
+        levelIds: state.levelIds,
         finalize: finalize,
       );
       final merged = previous == null

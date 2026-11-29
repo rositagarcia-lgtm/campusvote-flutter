@@ -14,6 +14,30 @@ void main() {
     expect(levels?.first.text, 'Se comunica con total claridad.');
   });
 
+  test('el rótulo del panel incluye el umbral', () {
+    const excelente = RubricLevel(
+      label: 'Excelente',
+      points: 10,
+      text: '',
+      minThreshold: 3,
+    );
+    const cero = RubricLevel(label: 'No aceptable', points: 0, text: '');
+    expect(excelente.heading, '10 para >3 pts — Excelente');
+    expect(cero.heading, '0 pts — No aceptable');
+  });
+
+  test('los niveles guardados mandan sobre el texto viejo', () {
+    final levels = choiceLevels(
+      saved: const [
+        RubricLevel(label: 'Bueno', points: 7, text: 'Adecuada', position: 2, minThreshold: 2),
+        RubricLevel(label: 'Excelente', points: 10, text: 'Clara', position: 1, minThreshold: 3),
+      ],
+      description: 'Excelente (5 pts): texto viejo',
+      maxPoints: 10,
+    );
+    expect(levels?.map((level) => level.points).toList(), [10, 7]);
+  });
+
   test('un párrafo suelto sigue siendo una casilla', () {
     expect(parseRubricLevels('Expone con claridad.', 5), isNull);
   });

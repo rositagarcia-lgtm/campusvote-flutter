@@ -28,8 +28,7 @@ class RubricScoreCard extends StatelessWidget {
     final total = evaluation.rubric.criteria.length;
     final checked = state.checkedCount;
     final usesLevels = evaluation.rubric.criteria.any(
-      (criterion) =>
-          parseRubricLevels(criterion.description, criterion.points) != null,
+      (criterion) => criterion.choice != null,
     );
     final markedPoints = state.answers.values.fold<double>(
       0,

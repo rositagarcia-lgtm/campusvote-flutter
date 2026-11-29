@@ -29,6 +29,7 @@ abstract class JuryRepository {
     String fairId,
     String projectId, {
     required Map<String, double?> answers,
+    Map<String, String?> levelIds = const {},
     required bool finalize,
   });
 

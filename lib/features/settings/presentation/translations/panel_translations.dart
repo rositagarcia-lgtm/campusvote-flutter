@@ -117,6 +117,11 @@ const juryTranslations = <String, String>{
       'Select all criteria before finishing.',
   'Evaluación finalizada.': 'Evaluation completed.',
   'Borrador guardado.': 'Draft saved.',
+  'Elige un nivel antes de guardar.': 'Choose a level before saving.',
+  'Máximo': 'Maximum',
+  'Toca para ampliar': 'Tap to enlarge',
+  'Anterior': 'Previous',
+  'Siguiente': 'Next',
 };
 
 const teachingTranslations = <String, String>{

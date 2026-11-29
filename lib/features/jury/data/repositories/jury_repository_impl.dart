@@ -67,6 +67,7 @@ class JuryRepositoryImpl implements JuryRepository {
     String fairId,
     String projectId, {
     required Map<String, double?> answers,
+    Map<String, String?> levelIds = const {},
     required bool finalize,
   }) async {
     final body = await _remote.saveProjectRubric(
@@ -79,6 +80,7 @@ class JuryRepositoryImpl implements JuryRepository {
               'criterion_id': entry.key,
               'checked': entry.value! > 0,
               'awarded_points': entry.value,
+              if (levelIds[entry.key] != null) 'level_id': levelIds[entry.key],
             },
       ],
       finalize: finalize,

@@ -22,7 +22,6 @@ import '../../data/models/jury_models.dart';
 import '../providers/jury_providers.dart';
 import '../providers/jury_state.dart';
 import '../widgets/project_status_chip.dart';
-import '../../domain/rubric_levels.dart';
 import '../widgets/rubric_criterion_tile.dart';
 import '../widgets/rubric_form_widgets.dart';
 
@@ -245,6 +244,15 @@ class _RubricForm extends StatelessWidget {
     final theme = Theme.of(context);
     final evaluation = state.evaluation!;
     final criteria = evaluation.rubric.criteria;
+    final current = project;
+    final photos = current == null
+        ? const <String>[]
+        : current.imageUrls.isNotEmpty
+            ? current.imageUrls
+            : <String>[
+                if (current.coverUrl != null && current.coverUrl!.isNotEmpty)
+                  current.coverUrl!,
+              ];
 
     return Column(
       children: [
@@ -290,7 +298,7 @@ class _RubricForm extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.m),
                     ],
-                    if (project != null && project!.imageUrls.isNotEmpty) ...[
+                    if (photos.isNotEmpty) ...[
                       Text(
                         SettingsCopy.of(context).t('FOTOS'),
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -300,7 +308,7 @@ class _RubricForm extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s),
-                      ProjectGallery(urls: project!.imageUrls),
+                      ProjectGallery(urls: photos),
                       const SizedBox(height: AppSpacing.l),
                     ],
                     if (project?.videoUrl != null) ...[
@@ -360,11 +368,9 @@ class _RubricForm extends StatelessWidget {
                           title: criteria[i].name,
                           description: criteria[i].description,
                           points: criteria[i].points,
-                          levels: parseRubricLevels(
-                            criteria[i].description,
-                            criteria[i].points,
-                          ),
+                          levels: criteria[i].choice,
                           selectedPoints: state.answers[criteria[i].id],
+                          selectedLevelId: state.levelIds[criteria[i].id],
                           value: (state.answers[criteria[i].id] ?? 0) > 0,
                           enabled: !state.locked,
                           onChanged: (_) => controller.select(
@@ -373,8 +379,8 @@ class _RubricForm extends StatelessWidget {
                                 ? 0
                                 : criteria[i].points,
                           ),
-                          onSelected: (points) =>
-                              controller.select(criteria[i].id, points),
+                          onSelected: (level) =>
+                              controller.selectLevel(criteria[i].id, level),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xxl),

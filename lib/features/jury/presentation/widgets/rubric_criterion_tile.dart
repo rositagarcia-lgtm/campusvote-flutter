@@ -21,6 +21,7 @@ class RubricCriterionTile extends StatelessWidget {
     this.points,
     this.levels,
     this.selectedPoints,
+    this.selectedLevelId,
     this.onSelected,
   });
 
@@ -31,7 +32,8 @@ class RubricCriterionTile extends StatelessWidget {
   final double? points;
   final List<RubricLevel>? levels;
   final double? selectedPoints;
-  final ValueChanged<double>? onSelected;
+  final String? selectedLevelId;
+  final ValueChanged<RubricLevel>? onSelected;
 
   /// `false` cuando la hoja ya se finalizó: el backend responde 409.
   final bool enabled;
@@ -47,8 +49,10 @@ class RubricCriterionTile extends StatelessWidget {
     if (levels != null) {
       return _LevelCriterion(
         title: title,
+        maxPoints: points ?? 0,
         levels: levels,
         selectedPoints: selectedPoints,
+        selectedLevelId: selectedLevelId,
         enabled: enabled,
         onSelected: onSelected,
       );
@@ -193,17 +197,28 @@ class _CheckBubble extends StatelessWidget {
 class _LevelCriterion extends StatelessWidget {
   const _LevelCriterion({
     required this.title,
+    required this.maxPoints,
     required this.levels,
     required this.selectedPoints,
+    required this.selectedLevelId,
     required this.enabled,
     required this.onSelected,
   });
 
   final String title;
+  final double maxPoints;
   final List<RubricLevel> levels;
   final double? selectedPoints;
+  final String? selectedLevelId;
   final bool enabled;
-  final ValueChanged<double>? onSelected;
+  final ValueChanged<RubricLevel>? onSelected;
+
+  bool _levelSelected(RubricLevel level) {
+    if (selectedLevelId != null && level.id != null) {
+      return selectedLevelId == level.id;
+    }
+    return sameRubricPoints(selectedPoints, level.points);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,13 +243,22 @@ class _LevelCriterion extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (levels.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${SettingsCopy.of(context).t('Máximo')} ${formatRubricPoints(maxPoints)}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.s),
               for (final level in levels) ...[
                 _LevelOption(
                   level: level,
-                  selected: sameRubricPoints(selectedPoints, level.points),
+                  selected: _levelSelected(level),
                   enabled: enabled,
-                  onTap: enabled ? () => onSelected?.call(level.points) : null,
+                  onTap: enabled ? () => onSelected?.call(level) : null,
                 ),
                 if (level != levels.last) const SizedBox(height: AppSpacing.xs),
               ],
@@ -298,7 +322,7 @@ class _LevelOption extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       TranslatableText(
-                        level.label,
+                        level.heading,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: selected ? scheme.primary : null,
@@ -312,14 +336,6 @@ class _LevelOption extends StatelessWidget {
                           ),
                         ),
                     ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s),
-                Text(
-                  points,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

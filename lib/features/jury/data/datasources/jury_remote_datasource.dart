@@ -78,8 +78,8 @@ class JuryRemoteDataSource {
 
   /// `PUT /fairs/:fairId/projects/:projectId/rubric`
   ///
-  /// El body es `.strict()`: `responses[{criterion_id, checked, awarded_points}]`
-  /// y `finalize`. `awarded_points` es el nivel elegido.
+  /// `responses[{criterion_id, checked, awarded_points, level_id}]` y `finalize`.
+  /// `level_id` es el nivel guardado en el panel. Sin él se conserva el puntaje.
   Future<Map<String, dynamic>> saveProjectRubric(
     String fairId,
     String projectId, {
