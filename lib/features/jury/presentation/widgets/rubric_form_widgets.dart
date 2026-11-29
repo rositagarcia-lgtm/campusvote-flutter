@@ -119,8 +119,7 @@ class RubricScoreCard extends StatelessWidget {
   }
 }
 
-/// Pie de la rúbrica con las dos acciones del backend: guardar borrador y
-/// finalizar (que exige cubrir todos los criterios activos).
+/// Un botón por proyecto: Finalizar cierra solo esa rúbrica.
 class RubricActionsBar extends StatelessWidget {
   const RubricActionsBar({
     super.key,
@@ -131,42 +130,77 @@ class RubricActionsBar extends StatelessWidget {
   final RubricFormState state;
   final RubricFormController controller;
 
+  Future<void> _confirmAndSave(BuildContext context) async {
+    final confirmed = await confirmRubricSaveDialog(context);
+    if (!confirmed || !context.mounted) return;
+    await controller.save(finalize: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ActionFooter(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final draft = AppButton.outlined(
-            label: 'Guardar borrador',
-            onPressed:
-                state.saving ? null : () => controller.save(finalize: false),
-            isLoading: state.saving,
-          );
-          final submit = AppButton(
-            label: 'Finalizar',
-            // El backend exige cubrir TODOS los criterios activos.
-            onPressed: state.canFinalize
-                ? () => controller.save(finalize: true)
-                : null,
-            isLoading: state.saving,
-          );
-          if (constraints.maxWidth < 360) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [submit, const SizedBox(height: AppSpacing.s), draft],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: draft),
-              const SizedBox(width: AppSpacing.m),
-              Expanded(child: submit),
-            ],
-          );
-        },
+      child: AppButton(
+        label: 'Finalizar',
+        onPressed: state.canFinalize ? () => _confirmAndSave(context) : null,
+        isLoading: state.saving,
       ),
     );
   }
+}
+
+/// Pregunta si se cierra la rúbrica de este proyecto. No cambia los demás.
+Future<bool> confirmRubricSaveDialog(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final copy = SettingsCopy.of(dialogContext);
+      final theme = Theme.of(dialogContext);
+      final primary = theme.colorScheme.primary;
+      return AlertDialog(
+        backgroundColor: theme.colorScheme.surface,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.rXLarge),
+        title: Text(
+          copy.t('¿Estás seguro de que quieres finalizar este proyecto?'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          copy.t('Se cierra la rúbrica de este proyecto.'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: primary,
+              side: BorderSide(color: primary),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+            ),
+            child: Text(copy.t('No')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+            ),
+            child: Text(copy.t('Sí')),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed == true;
 }
 
 /// "12" o "12,5" o "6,67": sin decimales sobrantes.

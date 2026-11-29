@@ -27,8 +27,8 @@ import '../widgets/rubric_form_widgets.dart';
 
 /// `/jury/fair/:fairId/project/:projectId/rubric`
 ///
-/// Formulario de la rúbrica de un solo proyecto. Guardar borrador y finalizar
-/// escriben esa hoja y dejan intactos los demás proyectos.
+/// Formulario de la rúbrica de un solo proyecto. Finalizar cierra esa hoja
+/// y deja los demás proyectos pendientes.
 class RubricEvaluationPage extends ConsumerStatefulWidget {
   const RubricEvaluationPage({
     super.key,
