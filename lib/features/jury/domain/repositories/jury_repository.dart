@@ -28,7 +28,7 @@ abstract class JuryRepository {
   Future<RubricEvaluationModel> saveProjectRubric(
     String fairId,
     String projectId, {
-    required Map<String, bool> answers,
+    required Map<String, double?> answers,
     required bool finalize,
   });
 

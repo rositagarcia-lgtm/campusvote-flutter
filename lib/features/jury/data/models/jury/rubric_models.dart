@@ -86,26 +86,31 @@ class RubricResponseModel {
   const RubricResponseModel({
     required this.criterionId,
     required this.checked,
+    this.awardedPoints,
     this.criterionName,
     this.criterionPosition,
   });
 
   final String criterionId;
   final bool checked;
+  final double? awardedPoints;
   final String? criterionName;
   final int? criterionPosition;
 
-  factory RubricResponseModel.fromJson(Map<String, dynamic> json) =>
-      RubricResponseModel(
-        criterionId:
-            parseText(json['criterion_id'] ?? json['criterionId']) ?? '',
-        checked: (json['checked'] ?? false) == true,
-        criterionName:
-            parseText(json['criterion_name'] ?? json['criterionName']),
-        criterionPosition:
-            ((json['criterion_position'] ?? json['criterionPosition']) as num?)
-                ?.toInt(),
-      );
+  factory RubricResponseModel.fromJson(Map<String, dynamic> json) {
+    final raw = json['awarded_points'] ?? json['awardedPoints'];
+    return RubricResponseModel(
+      criterionId:
+          parseText(json['criterion_id'] ?? json['criterionId']) ?? '',
+      checked: (json['checked'] ?? false) == true,
+      awardedPoints: raw == null ? null : _toNum(raw).toDouble(),
+      criterionName:
+          parseText(json['criterion_name'] ?? json['criterionName']),
+      criterionPosition:
+          ((json['criterion_position'] ?? json['criterionPosition']) as num?)
+              ?.toInt(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'criterion_id': criterionId,

@@ -100,6 +100,10 @@ class SettingsCopy {
       ? '$checked of $total criteria selected'
       : '$checked de $total criterios marcados';
 
+  String gradedCriteria(int graded, int total) => isEnglish
+      ? '$graded of $total criteria graded'
+      : '$graded de $total criterios calificados';
+
   String votes(int count) => isEnglish
       ? '$count vote${count == 1 ? '' : 's'}'
       : '$count voto${count == 1 ? '' : 's'}';

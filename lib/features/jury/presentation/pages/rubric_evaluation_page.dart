@@ -22,15 +22,14 @@ import '../../data/models/jury_models.dart';
 import '../providers/jury_providers.dart';
 import '../providers/jury_state.dart';
 import '../widgets/project_status_chip.dart';
+import '../../domain/rubric_levels.dart';
 import '../widgets/rubric_criterion_tile.dart';
 import '../widgets/rubric_form_widgets.dart';
 
 /// `/jury/fair/:fairId/project/:projectId/rubric`
 ///
-/// Formulario dinámico sobre `rubric.criteria[]`. El control es un
-/// interruptor porque el backend guarda un checklist (`checked`), calcula el
-/// score 0–20 y rechaza con 400 cualquier campo extra (`schema .strict()`),
-/// por eso no hay slider ni comentario por criterio.
+/// Formulario de la rúbrica de un solo proyecto. Guardar borrador y finalizar
+/// escriben esa hoja y dejan intactos los demás proyectos.
 class RubricEvaluationPage extends ConsumerStatefulWidget {
   const RubricEvaluationPage({
     super.key,
@@ -361,9 +360,21 @@ class _RubricForm extends StatelessWidget {
                           title: criteria[i].name,
                           description: criteria[i].description,
                           points: criteria[i].points,
-                          value: state.answers[criteria[i].id] ?? false,
+                          levels: parseRubricLevels(
+                            criteria[i].description,
+                            criteria[i].points,
+                          ),
+                          selectedPoints: state.answers[criteria[i].id],
+                          value: (state.answers[criteria[i].id] ?? 0) > 0,
                           enabled: !state.locked,
-                          onChanged: (_) => controller.toggle(criteria[i].id),
+                          onChanged: (_) => controller.select(
+                            criteria[i].id,
+                            (state.answers[criteria[i].id] ?? 0) > 0
+                                ? 0
+                                : criteria[i].points,
+                          ),
+                          onSelected: (points) =>
+                              controller.select(criteria[i].id, points),
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xxl),

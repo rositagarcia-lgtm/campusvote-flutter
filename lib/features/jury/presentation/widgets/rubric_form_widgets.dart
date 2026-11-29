@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_motion.dart';
 import '../../../../core/widgets/app_page_layout.dart';
 import '../../../../core/widgets/app_status_chip.dart';
+import '../../domain/rubric_levels.dart';
 import '../../../settings/presentation/settings_copy.dart';
 import '../providers/jury_providers.dart';
 import '../providers/jury_state.dart';
@@ -26,9 +27,14 @@ class RubricScoreCard extends StatelessWidget {
     final score = evaluation.score;
     final total = evaluation.rubric.criteria.length;
     final checked = state.checkedCount;
-    final markedPoints = evaluation.rubric.criteria
-        .where((criterion) => state.answers[criterion.id] == true)
-        .fold<double>(0, (sum, criterion) => sum + criterion.points);
+    final usesLevels = evaluation.rubric.criteria.any(
+      (criterion) =>
+          parseRubricLevels(criterion.description, criterion.points) != null,
+    );
+    final markedPoints = state.answers.values.fold<double>(
+      0,
+      (sum, points) => sum + (points ?? 0),
+    );
     // Máximo real de la rúbrica (el admin reparte 20 puntos entre criterios).
     final maxPoints = evaluation.rubric.criteria
         .where((criterion) => criterion.isActive)
@@ -59,7 +65,7 @@ class RubricScoreCard extends StatelessWidget {
                   ),
                   Center(
                     child: Text(
-                      '$checked/$total',
+                      usesLevels ? formatRubricPoints(markedPoints) : '$checked/$total',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -91,7 +97,10 @@ class RubricScoreCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  SettingsCopy.of(context).checkedCriteria(checked, total),
+                  usesLevels
+                      ? SettingsCopy.of(context)
+                          .gradedCriteria(state.gradedCount, total)
+                      : SettingsCopy.of(context).checkedCriteria(checked, total),
                   style: theme.textTheme.bodySmall,
                 ),
                 if (evaluation.submittedAt != null) ...[

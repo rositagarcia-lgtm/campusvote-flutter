@@ -2,7 +2,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/models/jury_models.dart';
 import '../../../domain/repositories/jury_repository.dart';
+import '../../../domain/rubric_levels.dart';
 import '../data/jury_dependencies.dart';
 import '../fairs/jury_fair_providers.dart';
 import '../jury_state.dart';
@@ -34,14 +36,10 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     try {
       final evaluation =
           await _repo.getProjectRubric(args.fairId, args.projectId);
-      final answers = <String, bool>{
-        for (final criterion in evaluation.rubric.criteria) criterion.id: false,
+      final answers = <String, double?>{
+        for (final criterion in evaluation.rubric.criteria)
+          criterion.id: _loadedPoints(criterion, evaluation.responses),
       };
-      for (final response in evaluation.responses) {
-        if (answers.containsKey(response.criterionId)) {
-          answers[response.criterionId] = response.checked;
-        }
-      }
       state = state.copyWith(
         loading: false,
         evaluation: evaluation,
@@ -53,16 +51,31 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     }
   }
 
-  void toggle(String criterionId) {
+  void select(String criterionId, double points) {
     if (state.locked) return;
     state = state.copyWith(
-      answers: {
-        ...state.answers,
-        criterionId: !(state.answers[criterionId] ?? false)
-      },
+      answers: {...state.answers, criterionId: points},
       clearError: true,
       clearSuccess: true,
     );
+  }
+
+  double? _loadedPoints(
+    RubricCriterionModel criterion,
+    List<RubricResponseModel> responses,
+  ) {
+    RubricResponseModel? response;
+    for (final item in responses) {
+      if (item.criterionId == criterion.id) response = item;
+    }
+    final levels = parseRubricLevels(criterion.description, criterion.points);
+    if (levels != null) {
+      if (response?.awardedPoints != null) return response!.awardedPoints;
+      if (response?.checked == true) return criterion.points;
+      return null;
+    }
+    if (response?.awardedPoints != null) return response!.awardedPoints;
+    return response?.checked == true ? criterion.points : 0;
   }
 
   /// `finalize: false` guarda borrador; `true` cierra la hoja y ya no admite
@@ -72,6 +85,12 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     if (finalize && !state.allAnswered) {
       state = state.copyWith(
         errorMessage: 'Responde todos los criterios antes de finalizar.',
+      );
+      return false;
+    }
+    if (state.answers.values.every((points) => points == null)) {
+      state = state.copyWith(
+        errorMessage: 'Elige un nivel antes de guardar.',
       );
       return false;
     }
