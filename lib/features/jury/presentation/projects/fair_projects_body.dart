@@ -128,11 +128,11 @@ class _FairProjectsBodyState extends ConsumerState<FairProjectsBody> {
             FairActionsBar(fairId: widget.fairId, locked: needsDeclaration),
           ],
           const SizedBox(height: AppSpacing.xl),
-          SectionHeader(
+          const SectionHeader(
             label: 'TU CATEGORÍA',
             title: 'Proyectos aprobados',
-            count: visible.length,
           ),
+          const SizedBox(height: AppSpacing.m),
           _FiltersSlot(
             evaluations: evaluations,
             filter: _filter,
@@ -221,3 +221,6 @@ class _FiltersSlot extends StatelessWidget {
     );
   }
 }
+
+
+

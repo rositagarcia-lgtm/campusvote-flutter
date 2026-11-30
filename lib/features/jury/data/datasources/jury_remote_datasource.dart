@@ -78,8 +78,8 @@ class JuryRemoteDataSource {
 
   /// `PUT /fairs/:fairId/projects/:projectId/rubric`
   ///
-  /// El body es `.strict()`: solo `responses[{criterion_id, checked}]` y
-  /// `finalize`. Mandar un score calculado o un comentario produce 400.
+  /// `responses[{criterion_id, checked, awarded_points, level_id}]` y `finalize`.
+  /// `level_id` es el nivel guardado en el panel. Sin él se conserva el puntaje.
   Future<Map<String, dynamic>> saveProjectRubric(
     String fairId,
     String projectId, {
@@ -134,6 +134,8 @@ class JuryRemoteDataSource {
           if (fairId != null && fairId.isNotEmpty) 'fair_id': fairId,
         },
       );
+
+
 
   // ── Transporte ────────────────────────────────────────────────────────
 

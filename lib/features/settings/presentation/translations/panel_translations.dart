@@ -95,6 +95,12 @@ const juryTranslations = <String, String>{
   'Pendiente de finalizar': 'Awaiting completion',
   'Finalizado': 'Completed',
   'Guardar borrador': 'Save draft',
+  '¿Estás seguro de que quieres finalizar este proyecto?':
+      'Are you sure you want to finish this project?',
+  'Se cierra la rúbrica de este proyecto.':
+      'This project\'s rubric will be closed.',
+  'Sí': 'Yes',
+  'No': 'No',
   'Finalizar': 'Finish',
   'Aprobado': 'Approved',
   'En revisión': 'Under review',
@@ -117,6 +123,11 @@ const juryTranslations = <String, String>{
       'Select all criteria before finishing.',
   'Evaluación finalizada.': 'Evaluation completed.',
   'Borrador guardado.': 'Draft saved.',
+  'Elige un nivel antes de guardar.': 'Choose a level before saving.',
+  'Máximo': 'Maximum',
+  'Toca para ampliar': 'Tap to enlarge',
+  'Anterior': 'Previous',
+  'Siguiente': 'Next',
 };
 
 const teachingTranslations = <String, String>{

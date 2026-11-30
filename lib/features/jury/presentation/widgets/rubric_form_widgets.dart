@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_motion.dart';
 import '../../../../core/widgets/app_page_layout.dart';
 import '../../../../core/widgets/app_status_chip.dart';
+import '../../domain/rubric_levels.dart';
 import '../../../settings/presentation/settings_copy.dart';
 import '../providers/jury_providers.dart';
 import '../providers/jury_state.dart';
@@ -26,9 +27,13 @@ class RubricScoreCard extends StatelessWidget {
     final score = evaluation.score;
     final total = evaluation.rubric.criteria.length;
     final checked = state.checkedCount;
-    final markedPoints = evaluation.rubric.criteria
-        .where((criterion) => state.answers[criterion.id] == true)
-        .fold<double>(0, (sum, criterion) => sum + criterion.points);
+    final usesLevels = evaluation.rubric.criteria.any(
+      (criterion) => criterion.choice != null,
+    );
+    final markedPoints = state.answers.values.fold<double>(
+      0,
+      (sum, points) => sum + (points ?? 0),
+    );
     // Máximo real de la rúbrica (el admin reparte 20 puntos entre criterios).
     final maxPoints = evaluation.rubric.criteria
         .where((criterion) => criterion.isActive)
@@ -59,7 +64,7 @@ class RubricScoreCard extends StatelessWidget {
                   ),
                   Center(
                     child: Text(
-                      '$checked/$total',
+                      usesLevels ? formatRubricPoints(markedPoints) : '$checked/$total',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -91,7 +96,10 @@ class RubricScoreCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  SettingsCopy.of(context).checkedCriteria(checked, total),
+                  usesLevels
+                      ? SettingsCopy.of(context)
+                          .gradedCriteria(state.gradedCount, total)
+                      : SettingsCopy.of(context).checkedCriteria(checked, total),
                   style: theme.textTheme.bodySmall,
                 ),
                 if (evaluation.submittedAt != null) ...[
@@ -111,8 +119,7 @@ class RubricScoreCard extends StatelessWidget {
   }
 }
 
-/// Pie de la rúbrica con las dos acciones del backend: guardar borrador y
-/// finalizar (que exige cubrir todos los criterios activos).
+/// Un botón por proyecto: Finalizar cierra solo esa rúbrica.
 class RubricActionsBar extends StatelessWidget {
   const RubricActionsBar({
     super.key,
@@ -123,42 +130,94 @@ class RubricActionsBar extends StatelessWidget {
   final RubricFormState state;
   final RubricFormController controller;
 
+  Future<void> _confirmAndSave(BuildContext context) async {
+    final confirmed = await confirmRubricSaveDialog(context);
+    if (!confirmed || !context.mounted) return;
+    await controller.save(finalize: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ActionFooter(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final draft = AppButton.outlined(
-            label: 'Guardar borrador',
-            onPressed:
-                state.saving ? null : () => controller.save(finalize: false),
-            isLoading: state.saving,
-          );
-          final submit = AppButton(
-            label: 'Finalizar',
-            // El backend exige cubrir TODOS los criterios activos.
-            onPressed: state.canFinalize
-                ? () => controller.save(finalize: true)
-                : null,
-            isLoading: state.saving,
-          );
-          if (constraints.maxWidth < 360) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [submit, const SizedBox(height: AppSpacing.s), draft],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: draft),
-              const SizedBox(width: AppSpacing.m),
-              Expanded(child: submit),
-            ],
-          );
-        },
+      child: AppButton(
+        label: 'Finalizar',
+        onPressed: state.canFinalize ? () => _confirmAndSave(context) : null,
+        isLoading: state.saving,
       ),
     );
   }
+}
+
+/// Pregunta si se cierra la rúbrica de este proyecto. No cambia los demás.
+Future<bool> confirmRubricSaveDialog(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final copy = SettingsCopy.of(dialogContext);
+      final theme = Theme.of(dialogContext);
+      final scheme = theme.colorScheme;
+      return Dialog(
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                copy.t('¿Estás seguro de que quieres finalizar este proyecto?'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                copy.t('Se cierra la rúbrica de este proyecto.'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: scheme.onSurface,
+                        side: BorderSide(color: scheme.outline),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(copy.t('No')),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(copy.t('Sí')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return confirmed == true;
 }
 
 /// "12" o "12,5" o "6,67": sin decimales sobrantes.

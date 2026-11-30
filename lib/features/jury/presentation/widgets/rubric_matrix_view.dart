@@ -1,35 +1,92 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/widgets/app_motion.dart';
 import '../../../../core/widgets/translatable_text.dart';
 import '../../../settings/presentation/settings_copy.dart';
+import '../../data/models/jury_models.dart';
+import '../../domain/rubric_levels.dart';
+import '../providers/jury_providers.dart';
+import '../state/rubric_state.dart';
+import 'criterion_card.dart';
 
-/// Casilla de un criterio de la rúbrica.
-///
-/// El backend es un CHECKLIST (`checked` booleano), no un slider. Al marcar,
-/// el borde toma el color institucional y el check entra con un rebote: el
-/// jurado ve de inmediato que el toque quedó registrado.
-class RubricCriterionTile extends StatelessWidget {
-  const RubricCriterionTile({
+/// Lista de criterios en formato matriz (Canvas-like).
+/// Usa CriterionCard para criterios con niveles y fallback legacy para los demás.
+class RubricMatrixView extends StatelessWidget {
+  const RubricMatrixView({
     super.key,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-    this.description,
-    this.enabled = true,
-    this.position,
-    this.points,
+    required this.state,
+    required this.controller,
   });
 
+  final RubricFormState state;
+  final RubricFormController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final evaluation = state.evaluation!;
+    final criteria = evaluation.rubric.criteria;
+
+    return Column(
+      children: [
+        for (var i = 0; i < criteria.length; i++)
+          AppMotion.reveal(
+            i + 1,
+            _buildCriterion(context, criteria[i]),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCriterion(BuildContext context, RubricCriterionModel criterion) {
+    final levels = criterion.choice;
+    if (levels != null && levels.isNotEmpty) {
+      return CriterionCard(
+        title: criterion.name,
+        description: criterion.description,
+        maxPoints: criterion.points,
+        levels: levels,
+        selectedPoints: state.answers[criterion.id],
+        selectedLevelId: state.levelIds[criterion.id],
+        enabled: !state.locked,
+        onSelected: (level) => controller.selectLevel(criterion.id, level),
+      );
+    }
+
+    // Fallback legacy: criterio sin niveles estructurados.
+    final selected = (state.answers[criterion.id] ?? 0) > 0;
+    return _LegacyCriterionTile(
+      position: criterion.position,
+      title: criterion.name,
+      description: criterion.description,
+      points: criterion.points,
+      value: selected,
+      enabled: !state.locked,
+      onChanged: (_) => controller.select(
+        criterion.id,
+        selected ? 0 : criterion.points,
+      ),
+    );
+  }
+}
+
+class _LegacyCriterionTile extends StatelessWidget {
+  const _LegacyCriterionTile({
+    required this.position,
+    required this.title,
+    required this.description,
+    required this.points,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final int position;
   final String title;
   final String? description;
+  final double points;
   final bool value;
-  final int? position;
-  final double? points;
-
-  /// `false` cuando la hoja ya se finalizó: el backend responde 409.
   final bool enabled;
   final ValueChanged<bool> onChanged;
 
@@ -45,7 +102,7 @@ class RubricCriterionTile extends StatelessWidget {
       child: Semantics(
         checked: value,
         enabled: enabled,
-        label: position != null ? '$position. $title' : title,
+        label: '$position. $title',
         hint: description,
         onTap: enabled ? () => onChanged(!value) : null,
         excludeSemantics: true,
@@ -88,19 +145,18 @@ class RubricCriterionTile extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (points != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '${points!.toStringAsFixed(points! % 1 == 0 ? 0 : 2)} ${SettingsCopy.of(context).t('puntos')}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${formatRubricPoints(points)} ${SettingsCopy.of(context).t('puntos')}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ],
+                      ),
                       if (description != null && description!.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.xs),
-                        TranslatableText(description!, style: theme.textTheme.bodySmall),
+                        TranslatableText(description!,
+                            style: theme.textTheme.bodySmall),
                       ],
                     ],
                   ),
@@ -114,7 +170,6 @@ class RubricCriterionTile extends StatelessWidget {
   }
 }
 
-/// Número del criterio que se convierte en check al marcarlo.
 class _CheckBubble extends StatelessWidget {
   const _CheckBubble({
     required this.checked,
@@ -124,7 +179,7 @@ class _CheckBubble extends StatelessWidget {
   });
 
   final bool checked;
-  final int? position;
+  final int position;
   final bool enabled;
   final Duration duration;
 
@@ -164,7 +219,7 @@ class _CheckBubble extends StatelessWidget {
                 color: scheme.onPrimary,
               )
             : Text(
-                position?.toString() ?? '',
+                position.toString(),
                 key: const ValueKey('off'),
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: scheme.onSurfaceVariant,

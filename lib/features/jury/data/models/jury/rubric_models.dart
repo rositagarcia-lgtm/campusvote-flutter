@@ -1,3 +1,4 @@
+import '../../../domain/rubric_levels.dart';
 import 'common.dart';
 
 num _toNum(dynamic value) {
@@ -14,6 +15,7 @@ class RubricCriterionModel {
     this.points = 0,
     this.description,
     this.isActive = true,
+    this.levels = const [],
   });
 
   final String id;
@@ -22,6 +24,13 @@ class RubricCriterionModel {
   final double points;
   final String? description;
   final bool isActive;
+  final List<RubricLevel> levels;
+
+  List<RubricLevel>? get choice => choiceLevels(
+        saved: levels,
+        description: description,
+        maxPoints: points,
+      );
 
   factory RubricCriterionModel.fromJson(Map<String, dynamic> json) =>
       RubricCriterionModel(
@@ -31,6 +40,21 @@ class RubricCriterionModel {
         points: _toNum(json['points']).toDouble(),
         description: parseText(json['description']),
         isActive: (json['is_active'] ?? json['isActive'] ?? true) == true,
+        levels: [
+          for (final item in asMapList(json['levels']))
+            RubricLevel(
+              id: parseText(item['id']),
+              label: parseText(item['label']) ?? '',
+              text: parseText(item['description']) ?? '',
+              points: _toNum(item['points']).toDouble(),
+              minThreshold: item['min_threshold'] == null &&
+                      item['minThreshold'] == null
+                  ? null
+                  : _toNum(item['min_threshold'] ?? item['minThreshold'])
+                      .toDouble(),
+              position: (item['position'] as num?)?.toInt() ?? 0,
+            ),
+        ],
       );
 
   Map<String, dynamic> toJson() => {
@@ -86,26 +110,34 @@ class RubricResponseModel {
   const RubricResponseModel({
     required this.criterionId,
     required this.checked,
+    this.awardedPoints,
+    this.levelId,
     this.criterionName,
     this.criterionPosition,
   });
 
   final String criterionId;
   final bool checked;
+  final double? awardedPoints;
+  final String? levelId;
   final String? criterionName;
   final int? criterionPosition;
 
-  factory RubricResponseModel.fromJson(Map<String, dynamic> json) =>
-      RubricResponseModel(
-        criterionId:
-            parseText(json['criterion_id'] ?? json['criterionId']) ?? '',
-        checked: (json['checked'] ?? false) == true,
-        criterionName:
-            parseText(json['criterion_name'] ?? json['criterionName']),
-        criterionPosition:
-            ((json['criterion_position'] ?? json['criterionPosition']) as num?)
-                ?.toInt(),
-      );
+  factory RubricResponseModel.fromJson(Map<String, dynamic> json) {
+    final raw = json['awarded_points'] ?? json['awardedPoints'];
+    return RubricResponseModel(
+      criterionId:
+          parseText(json['criterion_id'] ?? json['criterionId']) ?? '',
+      checked: (json['checked'] ?? false) == true,
+      awardedPoints: raw == null ? null : _toNum(raw).toDouble(),
+      levelId: parseText(json['level_id'] ?? json['levelId']),
+      criterionName:
+          parseText(json['criterion_name'] ?? json['criterionName']),
+      criterionPosition:
+          ((json['criterion_position'] ?? json['criterionPosition']) as num?)
+              ?.toInt(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'criterion_id': criterionId,

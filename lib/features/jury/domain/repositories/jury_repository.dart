@@ -28,7 +28,8 @@ abstract class JuryRepository {
   Future<RubricEvaluationModel> saveProjectRubric(
     String fairId,
     String projectId, {
-    required Map<String, bool> answers,
+    required Map<String, double?> answers,
+    Map<String, String?> levelIds = const {},
     required bool finalize,
   });
 
@@ -48,4 +49,6 @@ abstract class JuryRepository {
     int limit,
     String? fairId,
   });
+
+
 }

@@ -2,7 +2,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/models/jury_models.dart';
 import '../../../domain/repositories/jury_repository.dart';
+import '../../../domain/rubric_levels.dart';
 import '../data/jury_dependencies.dart';
 import '../fairs/jury_fair_providers.dart';
 import '../jury_state.dart';
@@ -34,18 +36,18 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     try {
       final evaluation =
           await _repo.getProjectRubric(args.fairId, args.projectId);
-      final answers = <String, bool>{
-        for (final criterion in evaluation.rubric.criteria) criterion.id: false,
-      };
-      for (final response in evaluation.responses) {
-        if (answers.containsKey(response.criterionId)) {
-          answers[response.criterionId] = response.checked;
-        }
+      final answers = <String, double?>{};
+      final levelIds = <String, String?>{};
+      for (final criterion in evaluation.rubric.criteria) {
+        final chosen = _loadedChoice(criterion, evaluation.responses);
+        answers[criterion.id] = chosen?.points;
+        levelIds[criterion.id] = chosen?.id;
       }
       state = state.copyWith(
         loading: false,
         evaluation: evaluation,
         answers: answers,
+        levelIds: levelIds,
       );
     } catch (e) {
       state =
@@ -53,15 +55,66 @@ class RubricFormController extends StateNotifier<RubricFormState> {
     }
   }
 
-  void toggle(String criterionId) {
+  void select(String criterionId, double points) {
     if (state.locked) return;
     state = state.copyWith(
-      answers: {
-        ...state.answers,
-        criterionId: !(state.answers[criterionId] ?? false)
-      },
+      answers: {...state.answers, criterionId: points},
+      levelIds: {...state.levelIds}..remove(criterionId),
       clearError: true,
       clearSuccess: true,
+    );
+  }
+
+  void selectLevel(String criterionId, RubricLevel level) {
+    if (state.locked) return;
+    state = state.copyWith(
+      answers: {...state.answers, criterionId: level.points},
+      levelIds: {...state.levelIds, criterionId: level.id},
+      clearError: true,
+      clearSuccess: true,
+    );
+  }
+
+  RubricLevel? _loadedChoice(
+    RubricCriterionModel criterion,
+    List<RubricResponseModel> responses,
+  ) {
+    RubricResponseModel? response;
+    for (final item in responses) {
+      if (item.criterionId == criterion.id) response = item;
+    }
+    final levels = criterion.choice;
+    if (levels != null) {
+      if (response?.levelId != null) {
+        for (final level in levels) {
+          if (level.id == response!.levelId) return level;
+        }
+      }
+      if (response?.awardedPoints != null) {
+        for (final level in levels) {
+          if (sameRubricPoints(response!.awardedPoints, level.points)) {
+            return level;
+          }
+        }
+      }
+      if (response?.checked == true) {
+        for (final level in levels) {
+          if (sameRubricPoints(criterion.points, level.points)) return level;
+        }
+      }
+      return null;
+    }
+    if (response?.awardedPoints != null) {
+      return RubricLevel(
+        label: '',
+        points: response!.awardedPoints!,
+        text: '',
+      );
+    }
+    return RubricLevel(
+      label: '',
+      points: response?.checked == true ? criterion.points : 0,
+      text: '',
     );
   }
 
@@ -75,6 +128,12 @@ class RubricFormController extends StateNotifier<RubricFormState> {
       );
       return false;
     }
+    if (state.answers.values.every((points) => points == null)) {
+      state = state.copyWith(
+        errorMessage: 'Elige un nivel antes de guardar.',
+      );
+      return false;
+    }
     state = state.copyWith(saving: true, clearError: true, clearSuccess: true);
     try {
       final previous = state.evaluation;
@@ -82,6 +141,7 @@ class RubricFormController extends StateNotifier<RubricFormState> {
         args.fairId,
         args.projectId,
         answers: state.answers,
+        levelIds: state.levelIds,
         finalize: finalize,
       );
       final merged = previous == null

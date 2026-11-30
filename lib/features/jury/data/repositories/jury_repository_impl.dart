@@ -66,16 +66,22 @@ class JuryRepositoryImpl implements JuryRepository {
   Future<RubricEvaluationModel> saveProjectRubric(
     String fairId,
     String projectId, {
-    required Map<String, bool> answers,
+    required Map<String, double?> answers,
+    Map<String, String?> levelIds = const {},
     required bool finalize,
   }) async {
-    // Solo `criterion_id` + `checked`: el schema es `.strict()`.
     final body = await _remote.saveProjectRubric(
       fairId,
       projectId,
       responses: [
         for (final entry in answers.entries)
-          {'criterion_id': entry.key, 'checked': entry.value},
+          if (entry.value != null)
+            {
+              'criterion_id': entry.key,
+              'checked': entry.value! > 0,
+              'awarded_points': entry.value,
+              if (levelIds[entry.key] != null) 'level_id': levelIds[entry.key],
+            },
       ],
       finalize: finalize,
     );
@@ -125,4 +131,6 @@ class JuryRepositoryImpl implements JuryRepository {
       JuryEvaluationSummaryModel.fromJson,
     );
   }
+
+
 }

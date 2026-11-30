@@ -19,13 +19,14 @@ class RubricArgs {
   int get hashCode => Object.hash(fairId, projectId);
 }
 
-/// Estado del formulario de rúbrica (checklist).
+/// Estado del formulario de rúbrica.
 class RubricFormState {
   const RubricFormState({
     this.loading = true,
     this.saving = false,
     this.evaluation,
     this.answers = const {},
+    this.levelIds = const {},
     this.errorMessage,
     this.successMessage,
   });
@@ -34,9 +35,11 @@ class RubricFormState {
   final bool saving;
   final RubricEvaluationModel? evaluation;
 
-  /// `criterionId → checked`. El backend exige TODOS los criterios activos
-  /// cuando `finalize = true` (`normalizeChecklistResponses`).
-  final Map<String, bool> answers;
+  /// `criterionId → puntos elegidos`. Null es un nivel todavía sin elegir.
+  final Map<String, double?> answers;
+
+  /// Nivel del panel que corresponde a esos puntos, cuando el criterio lo trae.
+  final Map<String, String?> levelIds;
 
   final String? errorMessage;
   final String? successMessage;
@@ -45,14 +48,17 @@ class RubricFormState {
   bool get submitted => evaluation?.submitted ?? false;
   bool get locked => submitted || saving;
   int get totalCriteria => evaluation?.totalCriteria ?? 0;
-  int get checkedCount => answers.values.where((c) => c).length;
+  int get checkedCount => answers.values.where((points) => (points ?? 0) > 0).length;
 
-  /// ¿Respondidos todos los criterios activos (marked or unmarked)?
+  int get gradedCount => answers.values.where((points) => points != null).length;
+
+  /// Cada criterio de matriz tiene un nivel. Una casilla antigua cuenta
+  /// como respondida en cuanto tiene 0 o sus puntos completos.
   bool get allAnswered {
     final criteria =
         evaluation?.rubric.criteria ?? const <RubricCriterionModel>[];
     if (criteria.isEmpty) return false;
-    return criteria.every((c) => answers.containsKey(c.id));
+    return criteria.every((c) => answers[c.id] != null);
   }
 
   /// Solo se habilita "Finalizar" con cobertura total.
@@ -62,7 +68,8 @@ class RubricFormState {
     bool? loading,
     bool? saving,
     RubricEvaluationModel? evaluation,
-    Map<String, bool>? answers,
+    Map<String, double?>? answers,
+    Map<String, String?>? levelIds,
     String? errorMessage,
     String? successMessage,
     bool clearError = false,
@@ -73,6 +80,7 @@ class RubricFormState {
         saving: saving ?? this.saving,
         evaluation: evaluation ?? this.evaluation,
         answers: answers ?? this.answers,
+        levelIds: levelIds ?? this.levelIds,
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
         successMessage:
             clearSuccess ? null : (successMessage ?? this.successMessage),

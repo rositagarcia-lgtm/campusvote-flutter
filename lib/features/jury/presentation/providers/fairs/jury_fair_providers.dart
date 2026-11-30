@@ -50,7 +50,7 @@ final juryFairInPreviewProvider = Provider.family<bool, String>((ref, fairId) =>
     ref.watch(juryFairAssignmentProvider(fairId))?.phase == JuryPhase.preview);
 
 
-/// `GET /fairs/:fairId/projects` â€” NO se re-filtra en Flutter (regla 7).
+/// `GET /fairs/:fairId/projects` — NO se re-filtra en Flutter (regla 7).
 final fairProjectsProvider = AsyncNotifierProvider.family<FairProjectsNotifier,
     List<FairProjectModel>, String>(
   FairProjectsNotifier.new,
@@ -70,6 +70,8 @@ class FairProjectsNotifier
     return projects;
   }
 }
+
+
 
 // â”€â”€ Mis evaluaciones â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -97,7 +99,8 @@ class MyEvaluationsNotifier
   }
 }
 
-// â”€â”€ Progreso de rÃºbricas por categorÃ­a (para habilitar votaciÃ³n) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// -- Progreso de rúbricas por categoría (para habilitar votación) ------------
+
 
 /// Progreso de rÃºbricas por categorÃ­a para una feria.
 /// Reutiliza `fairProjectsProvider` y `myEvaluationsProvider` (sin `limit: 200`)
