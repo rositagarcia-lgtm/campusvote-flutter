@@ -283,8 +283,6 @@ const gapTranslations = <String, String>{
       'The fair has ended. The rubric can no longer be answered.',
   'El estado cambió o esta acción ya se registró. Actualiza la información.':
       'The status changed or this action was already recorded. Refresh the information.',
-  'Aún no es el momento. Espera a que la feria empiece.':
-      'It is not time yet. Wait for the fair to start.',
   'AÚN NO EMPIEZA': 'NOT STARTED YET',
   'Aún no puedes entrar': 'You cannot enter yet',
   'La rúbrica se abre cuando inicia la feria.':
@@ -294,8 +292,6 @@ const gapTranslations = <String, String>{
   'La feria ya terminó': 'The fair has ended',
   'Ya no se puede responder la rúbrica.':
       'The rubric can no longer be answered.',
-  'La feria ya terminó. Ya no se puede responder la rúbrica.':
-      'The fair has ended. The rubric can no longer be answered.',
   'El servicio no está disponible por el momento. Inténtalo más tarde.':
       'The service is unavailable right now. Try again later.',
   'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.':
