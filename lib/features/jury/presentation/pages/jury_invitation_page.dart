@@ -37,7 +37,11 @@ String describeInvitationError(Object error) {
   if (failure is ConflictFailure ||
       code.contains('ALREADY') ||
       code.contains('USED')) {
-    return 'Esta invitación ya fue aceptada. Ingresa con tu cuenta de jurado.';
+    // Si el usuario nunca creó cuenta (no hay sesión), guiar a login
+    // o sugerir nueva invitación si el login falla.
+    return 'Esta invitación ya fue procesada. '
+        'Intenta iniciar sesión con tu correo en "Iniciar sesión". '
+        'Si no tienes contraseña, usa "¿Olvidaste tu contraseña?" o pide una nueva invitación.';
   }
   if (failure is ValidationFailure ||
       failure is NotFoundFailure ||
@@ -96,6 +100,7 @@ class _JuryInvitationPageState extends ConsumerState<JuryInvitationPage> {
   bool _busy = false;
   String? _error;
   String? _done;
+  bool _isConflict = false; // 409: invitación ya procesada
 
   @override
   void dispose() {
@@ -126,12 +131,20 @@ class _JuryInvitationPageState extends ConsumerState<JuryInvitationPage> {
     setState(() {
       _busy = true;
       _error = null;
+      _isConflict = false;
     });
     try {
       await action();
     } catch (error) {
       if (mounted) {
-        setState(() => _error = describeInvitationError(error));
+        final failure = mapExceptionToFailure(error);
+        final isConflict = failure is ConflictFailure ||
+            (failure.code ?? '').toUpperCase().contains('ALREADY') ||
+            (failure.code ?? '').toUpperCase().contains('USED');
+        setState(() {
+          _error = describeInvitationError(error);
+          _isConflict = isConflict;
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -326,9 +339,17 @@ class _JuryInvitationPageState extends ConsumerState<JuryInvitationPage> {
                     if (_error != null) ...[
                       const SizedBox(height: AppSpacing.l),
                       NoticeBanner(
-                          tone: AppTone.danger,
+                          tone: _isConflict ? AppTone.warning : AppTone.danger,
                           message: _error!,
                           liveRegion: true),
+                      if (_isConflict) ...[
+                        const SizedBox(height: AppSpacing.m),
+                        AppButton.outlined(
+                          label: 'Ir a iniciar sesión',
+                          icon: PhosphorIconsRegular.signIn,
+                          onPressed: () => context.go('/auth/jury/login'),
+                        ),
+                      ],
                     ],
                   ],
                 ),
