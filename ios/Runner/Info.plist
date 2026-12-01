@@ -74,5 +74,9 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:campusvote-front.onrender.com</string>
+	</array>
 </dict>
 </plist>

@@ -1,0 +1,145 @@
+name: Build Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (ej: 1.0.12)'
+        required: true
+        type: string
+      version_code:
+        description: 'Version code (ej: 45)'
+        required: true
+        type: string
+      flavor:
+        description: 'Flavor (release)'
+        required: false
+        default: 'release'
+        type: choice
+        options: [release]
+
+jobs:
+  build_android_release:
+    name: Build Android Release (AAB + APK)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Decode Keystore
+        id: keystore
+        uses: timheuer/base64-to-file@v1
+        with:
+          fileName: 'upload-keystore.jks'
+          encodedString: ${{ secrets.KEYSTORE_BASE64 }}
+
+      - name: Create key.properties
+        run: |
+          cat > android/key.properties <<EOF
+          storeFile=../upload-keystore.jks
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+
+      - name: Update version in pubspec.yaml
+        run: |
+          sed -i 's/^version: .*/version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}/' pubspec.yaml
+
+      - name: Build App Bundle (AAB)
+        run: flutter build appbundle --release
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+
+      - name: Build APK (for testing)
+        run: flutter build apk --release
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v${{ github.event.inputs.version_name }}
+          name: CampusVote v${{ github.event.inputs.version_name }}
+          files: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
+          draft: false
+          prerelease: false
+
+  build_ios_release:
+    name: Build iOS Release (IPA)
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Install CocoaPods
+        run: cd ios && pod install
+
+      - name: Update version in pubspec.yaml
+        run: |
+          sed -i '' 's/^version: .*/version: ${{ github.event.inputs.version_name }}+${{ github.event.inputs.version_code }}/' pubspec.yaml
+
+      - name: Build iOS Release
+        run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          MATCH_APP_STORE_API_KEY: ${{ secrets.APP_STORE_API_KEY }}
+          MATCH_APP_STORE_API_ISSUER: ${{ secrets.APP_STORE_API_ISSUER }}
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 30
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v${{ github.event.inputs.version_name }}
+          name: CampusVote v${{ github.event.inputs.version_name }}
+          files: build/ios/ipa/*.ipa
+          draft: false
+          prerelease: false

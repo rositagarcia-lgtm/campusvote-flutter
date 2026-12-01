@@ -77,6 +77,10 @@ class ApiEndpoints {
   static String myJuryAssignmentDetail(String fairId) =>
       '/api/fairs/my-assignments/$fairId';
 
+  // Jury invitations (externos)
+  static const String acceptJuryInvitationNew = '/api/fair-jury-invitations/accept/new';
+  static const String acceptJuryInvitationExisting = '/api/fair-jury-invitations/accept';
+
   // Proyectos APROBADOS de la feria que el JURY puede evaluar: el backend los
   // filtra por las categorías asignadas al jurado.
   static String fairProjects(String fairId) => '/api/fairs/$fairId/projects';

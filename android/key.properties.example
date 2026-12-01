@@ -1,0 +1,7 @@
+# Copia este archivo a android/key.properties y rellena con tus datos reales
+# NUNCA subas key.properties a git (está en .gitignore)
+
+storeFile=../upload-keystore.jks
+storePassword=TU_STORE_PASSWORD
+keyAlias=TU_KEY_ALIAS
+keyPassword=TU_KEY_PASSWORD

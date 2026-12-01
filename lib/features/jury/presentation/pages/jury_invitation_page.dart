@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/endpoints.dart';
 import '../../../../core/di/core_providers.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/errors/result.dart';
@@ -18,9 +19,6 @@ import '../../../auth/domain/entities/auth_role.dart';
 import '../../../auth/presentation/state/auth_controller.dart';
 import '../../../settings/presentation/settings_copy.dart';
 import '../providers/jury_providers.dart';
-
-const _acceptNew = '/api/fair-jury-invitations/accept/new';
-const _acceptExisting = '/api/fair-jury-invitations/accept';
 
 /// La invitación nunca debe caer en el error genérico de las pantallas de
 /// datos: cada fallo tiene una acción concreta para quien abrió el enlace.
@@ -141,7 +139,7 @@ class _JuryInvitationPageState extends ConsumerState<JuryInvitationPage> {
   }
 
   Future<void> _acceptWithSession() => _run(() async {
-        await _post(_acceptExisting, {'token': widget.token});
+        await _post(ApiEndpoints.acceptJuryInvitationExisting, {'token': widget.token});
         // El backend puede haber cambiado el rol al aceptar: actualizar el
         // perfil y limpiar el dashboard evita caer en "No pudimos cargar" al
         // entrar al panel con datos/rol anteriores a la invitación.
@@ -162,7 +160,7 @@ class _JuryInvitationPageState extends ConsumerState<JuryInvitationPage> {
     }
     await _run(() async {
       await _post(
-        _acceptNew,
+        ApiEndpoints.acceptJuryInvitationNew,
         {'token': widget.token, 'password': _password.text},
         public: true,
       );
